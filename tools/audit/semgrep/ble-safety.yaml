@@ -1,0 +1,38 @@
+rules:
+  - id: swift-silent-uint8-truncation
+    languages: [swift]
+    severity: WARNING
+    message: Value is masked/truncated into UInt8 without range validation; out-of-range speeds wrap silently (e.g. -1 -> 0xFF).
+    pattern-either:
+      - pattern: UInt8($X & 0xFF)
+      - pattern: UInt8(($X) & 0xFF)
+  - id: swift-unchecked-sendable
+    languages: [swift]
+    severity: INFO
+    message: "@unchecked Sendable / nonisolated(unsafe) disables compiler data-race checking; mutable state must be protected manually."
+    pattern-either:
+      - pattern-regex: '@unchecked\s+Sendable'
+      - pattern-regex: 'nonisolated\(unsafe\)'
+  - id: swift-swallowed-cancellation
+    languages: [swift]
+    severity: INFO
+    message: "try? await Task.sleep swallows CancellationError; code after it runs even when the task was cancelled unless re-checked."
+    pattern: try? await Task.sleep(...)
+  - id: swift-fire-and-forget-ble-write
+    languages: [swift]
+    severity: WARNING
+    message: BLE write issued without awaiting/propagating the didWriteValueFor result; caller cannot confirm delivery (critical for STOP).
+    pattern: '$P.writeValue($D, for: $C, type: $T)'
+  - id: swift-unstructured-task-in-ble-path
+    languages: [swift]
+    severity: INFO
+    message: Unstructured Task {} not stored/cancelled; a delayed write can fire after STOP or disconnect.
+    patterns:
+      - pattern: |
+          Task { ... }
+      - pattern-not-inside: $V = Task { ... }
+  - id: py-gatt-write-without-response
+    languages: [python]
+    severity: INFO
+    message: GATT write without response; no link-layer confirmation that the command reached the device.
+    pattern: $C.write_gatt_char($CH, $D, response=False)

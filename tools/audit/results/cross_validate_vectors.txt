@@ -1,0 +1,12 @@
+f8a2013c0100022a00004f0003d1b4000000e3fd chk_ok True belt 1 speed 60 mode 1 time 554 dist 79 steps 977 app 180 btn 0 asm1+19 1 asm16+4 1
+f8a2013c0100022b00004f0003d4b4000000e7fd chk_ok True belt 1 speed 60 mode 1 time 555 dist 79 steps 980 app 180 btn 0 asm1+19 1 asm16+4 1
+f8a2013c0100022d0000500003d6b4000000ecfd chk_ok True belt 1 speed 60 mode 1 time 557 dist 80 steps 982 app 180 btn 0 asm1+19 1 asm16+4 1
+standby f8a205000200000000000000000002000200adfd belt 5 mode 2 btn 2
+ph4 accepts bad checksum: True | assembler frames: 0
+ask_stats f7a20000a2fd
+start f7a20401a7fd
+stop(speed0) f7a20100a3fd
+speed 2.0 f7a20114b7fd
+ftms speed-only 2.50 (2.5, 0, 0, 0, 0)
+ftms dist+energy+time (3.0, 150, 120, 12, 0)
+ftms + KS steps bit13 (3.0, 150, 120, 12, 1000)

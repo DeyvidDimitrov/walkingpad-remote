@@ -1,0 +1,18 @@
+split 1+19: frames=1 discarded=0 rejected=0 buffered=0 last=None
+split 16+4: frames=1 discarded=0 rejected=0 buffered=0 last=None
+two frames one chunk: frames=2 discarded=0 rejected=0 buffered=0 last=None
+garbage prefix 3: frames=1 discarded=3 rejected=0 buffered=0 last=None
+bad checksum only: frames=0 discarded=20 rejected=1 buffered=0 last=('checksumMismatch', 227, 226)
+bad then good: frames=1 discarded=20 rejected=1 buffered=0 last=('checksumMismatch', 227, 226)
+1000 x 0x00: frames=0 discarded=1000 rejected=0 buffered=0 last=None
+1000 x 0xF8: frames=0 discarded=999 rejected=0 buffered=1 last=None
+header + 100 junk-free bytes: frames=0 discarded=102 rejected=1 buffered=0 last=('wrongTerminator',)
+standby ('ok', {'belt': 5, 'speed': 0, 'mode': 2, 'time': 0, 'dist': 0, 'steps': 0, 'b14': 2, 'b16': 2})
+bad chk detail ('checksumMismatch', 227, 226)
+checksum of status query cmd 0xa2
+ftms sdk 0x2484 14B {'speed': 300, 'dist': 150, 'energy': 12, 'time': 120, 'vendorTrunc': True}
+ftms 0x2484+steps {'speed': 300, 'dist': 150, 'energy': 12, 'time': 120, 'steps': 1000}
+ftms speed only {'speed': 250}
+ftms moredata+dist {'dist': 150}
+ftms trunc dist trunc dist
+ftms energy NA {'speed': 300, 'energy': None}

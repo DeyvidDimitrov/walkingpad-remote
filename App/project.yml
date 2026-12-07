@@ -1,0 +1,40 @@
+# XcodeGen spec: `brew install xcodegen && cd App && xcodegen generate && open WalkingPadRemote.xcodeproj`
+# No third-party dependencies. WalkingPadKit is the local Swift package one directory up.
+name: WalkingPadRemote
+options:
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+packages:
+  WalkingPadKit:
+    path: ..
+targets:
+  WalkingPadRemote:
+    type: application
+    platform: iOS
+    sources:
+      - WalkingPadRemote
+    configFiles:
+      Debug: Signing.xcconfig
+      Release: Signing.xcconfig
+    dependencies:
+      - package: WalkingPadKit
+        product: WalkingPadKit
+    settings:
+      base:
+        # Team and bundle ID come from Signing.xcconfig (+ your Signing.local.xcconfig).
+        MARKETING_VERSION: "0.3.0"
+        CURRENT_PROJECT_VERSION: "1"
+        CODE_SIGN_STYLE: Automatic
+        SWIFT_VERSION: "6.0"
+        SWIFT_STRICT_CONCURRENCY: complete
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: WalkingPad
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: "Talks to your WalkingPad on your home Wi-Fi to show its status, and to start, stop or change its speed when you tap."
+        INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription: "Only for the optional Bluetooth diagnostics screen: reads your WalkingPad's Bluetooth services. Control happens over Wi-Fi."
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        # Deliberately NO background modes: nothing talks to the treadmill while the app is not
+        # on screen (ARCHITECTURE.md §7). Unicast UDP only, so no multicast entitlement is needed.

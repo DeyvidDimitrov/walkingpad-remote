@@ -1,0 +1,192 @@
+# WalkingPad Remote
+
+An iPhone remote for **KingSmith WalkingPad** treadmills that are set up in the **Xiaomi Mi Home** app. It talks to the treadmill directly over your home Wi-Fi (the local miIO protocol), so you can start, stop and change speed from your phone when the physical remote is lost or broken.
+
+- Native Swift 6 / SwiftUI, iOS 17+.
+- No cloud, no account, no analytics, no third-party dependencies.
+- Safety-first: STOP is always on screen and is only reported as done when the treadmill confirms it.
+- Tested on real hardware: a WalkingPad A1 Pro (WPA1F), Mi Home model `ksmb.walkingpad.v1`.
+
+> **Safety first.** A treadmill can hurt people. This app is not made or endorsed by KingSmith or Xiaomi, and comes with no warranty. **If your phone loses Wi-Fi or the app leaves the screen, the belt keeps running**: the treadmill has no "dead man" timeout for the network. Always keep the treadmill's own power switch within reach, and keep children and pets away from the belt.
+
+## Does it work with my treadmill?
+
+| Your treadmill | Status |
+|---|---|
+| Shows up in the **Mi Home** app as a WalkingPad, model `ksmb.walkingpad.v1` | **Verified** (A1 Pro WPA1F, firmware 2.0.5, MCU 0057) |
+| Shows up in Mi Home with another `ksmb.walkingpad.*` model | **Likely**, untested. These share python-miio's command set. Run the read-only check (step 2) first |
+| Works only with the **KS Fit / WalkingPad app** over Bluetooth | **Not supported** for control. Different protocol. The read-only Bluetooth probe in this repo can tell you what your unit speaks |
+
+Quick test: if your treadmill is in the Mi Home app, it is the Wi-Fi kind this app is for.
+
+## What the app does
+
+| | |
+|---|---|
+| **STOP** | Huge red button, always enabled. Sends STOP at once, resends until the treadmill acknowledges **and** reports 0 km/h. If that does not happen in time, a red banner says *STOP NOT CONFIRMED: use the power switch*. It never pretends the belt stopped |
+| **START** | Enabled only when the app has fresh status and the belt is idle. Sends power on (if needed), manual mode, run. The belt starts after the treadmill's own ~4 s countdown, at its start speed |
+| **− / +** | 0.5 km/h steps, only while the belt is running, never above your speed cap (4.0 km/h by default, up to 6.0 in Settings) |
+| **Status** | Speed, time, distance, steps and calories, as reported by the treadmill once a second. Old values are dimmed and the belt state turns UNKNOWN |
+
+The app never starts the belt on its own (not on connect, not after a reconnect), and it only ever uses manual mode.
+
+## What you need
+
+- A Mac with **Xcode 16 or newer** and an iPhone on **iOS 17 or newer**.
+- An Apple ID. A free one works, but the app then expires after 7 days and you build it again.
+- The treadmill set up in Mi Home and connected to your Wi-Fi.
+- Three values for it: **token**, **IP address** and **device ID** (step 1).
+
+## 1. Get the token, IP and device ID
+
+The token is the device's local encryption key. Mi Home does not show it, but [Xiaomi Cloud Tokens Extractor](https://github.com/PiotrMachowski/Xiaomi-cloud-tokens-extractor) can read it from your own Mi Home account:
+
+1. Run the extractor and sign in with your Mi Home account (pick the server region your app uses).
+2. Find the WalkingPad entry (model `ksmb.walkingpad.v1` or similar). Note its **ID** (the device ID), **IP** and **TOKEN** (32 hex characters).
+3. In your router, reserve that IP for the treadmill (DHCP reservation), so it does not change.
+
+Treat the token like a password: anyone on your home network who has it can control the treadmill. If you remove and re-add the treadmill in Mi Home, it gets a new token.
+
+## 2. Check from the Mac (optional, read-only)
+
+This confirms the token and shows what your treadmill reports. It sends reads only.
+
+```bash
+# store the token in the macOS Keychain (you are prompted for it, nothing is echoed)
+security add-generic-password -a miio -s chudo/walkingpad/miio-token -w
+
+swift build
+.build/debug/walkingpad-probe miio-status --ip 192.168.1.50 --did 123456789
+```
+
+Expected output: the model and firmware from `miIO.info`, then a line such as `status: mode 2, speed 0.0 km/h, time 0 s, distance 0 m, steps 0, 0.0 kcal`. *No reply* means wrong IP or the Mac is on another network; *wrong token* means the token does not match.
+
+## 3. Install the app
+
+```bash
+brew install xcodegen
+cd App
+cp Signing.xcconfig Signing.local.xcconfig   # then put your Apple team ID and a bundle ID of your own in it
+xcodegen generate
+open WalkingPadRemote.xcodeproj              # choose your iPhone and press Run
+```
+
+Your team ID is in Xcode → Settings → Accounts. `Signing.local.xcconfig` is ignored by git.
+
+Command-line install instead of Xcode's Run button (iPhone connected and unlocked):
+
+```bash
+xcodebuild -project WalkingPadRemote.xcodeproj -scheme WalkingPadRemote -configuration Debug \
+  -destination 'generic/platform=iOS' -derivedDataPath build/dd -allowProvisioningUpdates build
+xcrun devicectl list devices                 # find your iPhone's identifier
+xcrun devicectl device install app --device <identifier> build/dd/Build/Products/Debug-iphoneos/WalkingPadRemote.app
+```
+
+## 4. Set it up on the phone
+
+On first launch the app opens Settings:
+
+1. **IP address** and **device ID** from step 1. With a device ID set, the app refuses any other device at that address.
+2. **Token**: paste it once. It is stored in the iPhone's Keychain (this device only) and never shown again.
+3. **Speed cap**: 4.0 km/h by default.
+4. Tap **Save**, and **Allow** when iOS asks for Local Network access.
+
+The main screen should then say **Live** and **STOPPED**. Do a first START and STOP while standing next to the treadmill.
+
+## Good to know (measured on the real treadmill)
+
+- **Empty belt:** the treadmill stops itself about 4 s after the belt starts if nobody is on it. That is the treadmill's own safety feature, not a bug.
+- **Start:** about 4.4 s countdown, then ramps at about 0.5 km/h per second to its start speed.
+- **Stop:** acknowledged within about a second; the belt itself takes about 3-4 s to come to rest from walking speed.
+- **Wi-Fi:** a weak treadmill Wi-Fi signal loses packets. The app resends STOP, and on one occasion the treadmill ignored all commands for about 25 s. That is why STOP can end as *not confirmed* and why the power switch stays the primary stop.
+- **Stepping off** while the belt runs: whether the treadmill stops by itself is not verified. Assume it does not.
+
+The full evidence, with timestamps and raw logs, is in `HARDWARE_COMPATIBILITY.md` §7 (findings W-1 … W-20) and `docs/hardware-logs/`.
+
+## How it works
+
+The treadmill's Wi-Fi chip (MediaTek MT7697) speaks Xiaomi's legacy **miIO** protocol on UDP port 54321:
+
+- A 32-byte "hello" returns the device ID and a clock stamp.
+- Each request is JSON-RPC, encrypted with AES-128-CBC (key = MD5(token), IV = MD5(key + token)), framed by a 32-byte header with an MD5 checksum, and answered with the same `id`. Every command is therefore acknowledged or visibly lost.
+
+The app sends **only** these requests (`Sources/WalkingPadKit/MiIO/MiIORequest.swift`):
+
+| Purpose | Method | Params | Reply |
+|---|---|---|---|
+| Status | `get_prop` | `["all"]` | `["mode:1","time:12","sp:2.0","dist:10","cal:740","step:29"]`: mode (0 auto, 1 manual, 2 off), seconds, km/h, metres, calories ÷ 1000 = kcal, steps |
+| Power on | `set_power` | `["on"]` | `["ok"]` |
+| Manual mode | `set_mode` | `[1]` | `[1]` |
+| Start | `set_state` | `["run"]` | `["ok"]`; refused (`-5000 not_supported`) in auto mode |
+| Stop | `set_state` | `["stop"]` | `["ok"]` |
+| Speed | `set_speed` | `[2.5]` | `["ok"]`; 0.5 … 6.0 km/h in 0.5 steps |
+
+MIoT `get_properties` does not work on this firmware (it times out), so nothing relies on it.
+
+## Build and test
+
+```bash
+swift build
+swift test                        # 78 tests: codec vectors, safety rules, a simulated treadmill, BLE parsers, fuzzing
+tools/audit/run_swift_checks.sh   # + SwiftLint and an iOS simulator build
+```
+
+The codec tests use vectors produced by an independent Python implementation, so the Swift client is byte-for-byte checked against it.
+
+## Repository layout
+
+```
+Package.swift                          SwiftPM: WalkingPadKit (library), walkingpad-probe (macOS CLI), tests
+Sources/WalkingPadKit/MiIO/            Wi-Fi remote: codec, request allow-list, UDP client, safety state machine, view model, settings
+Sources/WalkingPadKit/Core/, BLE/      read-only Bluetooth diagnostics: GATT classifier, WiLink/FTMS parsers, probe policy
+Sources/walkingpad-probe/              CLI: miio-status (Wi-Fi, read-only), scan / inspect (Bluetooth, read-only)
+Tests/WalkingPadKitTests/              swift-testing suites
+App/                                   iOS app (XcodeGen spec, SwiftUI views)
+tools/miio/                            Python: read-only status probe and the controlled motor tests used to verify the protocol
+tools/audit/                           security audit scripts, Semgrep rules, raw results
+docs/hardware-logs/                    raw logs of every hardware test
+```
+
+## Documents
+
+| File | What it answers |
+|---|---|
+| `HARDWARE_COMPATIBILITY.md` | What was tested on the real treadmill and what was found (Bluetooth §6, Wi-Fi §7) |
+| `ARCHITECTURE.md` | How the app is built and how STOP is kept safe |
+| `IMPLEMENTATION_PLAN.md` | The controlled hardware tests (T-0 … T-5) and how the project got here |
+| `SECURITY_AUDIT.md` | Review of the open-source WalkingPad projects used as protocol references |
+
+## Bluetooth diagnostics
+
+This project started as a Bluetooth remote. The WPA1F tested here turned out to expose only Xiaomi's pairing service over Bluetooth, so control moved to Wi-Fi. The read-only Bluetooth probe is still included and is useful to find out what *your* WalkingPad speaks:
+
+```bash
+swift build -c release
+.build/release/walkingpad-probe scan
+.build/release/walkingpad-probe inspect "WalkingPad" --listen 20 --md probe.md --json probe.json
+```
+
+It cannot write to the treadmill. In the app it is under Settings → Bluetooth diagnostics. Procedure and safety notes: `HARDWARE_COMPATIBILITY.md` §3.
+
+## Known limitations
+
+- One treadmill, one phone. No Apple Watch, no background operation: when the app leaves the screen it stops polling (the belt does **not** stop).
+- The token is the only protection on your network. The protocol has no other authentication.
+- Verified on one model and firmware. Others may differ; start with the read-only check.
+- Calories are the treadmill's own estimate.
+
+## Privacy
+
+The only network traffic is unicast UDP between the phone and the treadmill on your local network. The token is kept in the iPhone's Keychain; IP, device ID and speed cap in the app's settings. Nothing leaves your home network.
+
+## Credits
+
+- [python-miio](https://github.com/rytilahti/python-miio): miIO protocol and the WalkingPad command names.
+- [Xiaomi Cloud Tokens Extractor](https://github.com/PiotrMachowski/Xiaomi-cloud-tokens-extractor): getting the token.
+- [walkingpad-controller](https://github.com/mcdax/walkingpad-controller), [WalkingPadSDK](https://github.com/kkz6/WalkingPadSDK) and ph4-walkingpad: Bluetooth protocol references.
+
+No code from these projects is included.
+
+## License
+
+MIT, see `LICENSE`. "WalkingPad" and "KingSmith" are trademarks of their owners; "Mi Home" and "Xiaomi" of Xiaomi. This project is not affiliated with them.

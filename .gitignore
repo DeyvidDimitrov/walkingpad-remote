@@ -1,0 +1,30 @@
+# Build output
+.build/
+.swiftpm/
+App/build/
+App/*.xcodeproj/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+
+# Your own signing (copy App/Signing.xcconfig)
+App/Signing.local.xcconfig
+
+# Python
+tools/miio/.venv/
+__pycache__/
+*.pyc
+
+# Local probe output: scans list nearby devices, reports carry identifiers
+scan-*.txt
+*.ids
+/probe.md
+/probe.json
+/miio-*.md
+/*-run.md
+
+# Secrets, never commit
+*.token
+tokens.json
+
+.DS_Store

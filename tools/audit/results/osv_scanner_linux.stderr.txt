@@ -1,0 +1,4 @@
+Starting filesystem walk for root: /
+Scanned /tmp/claude-0/s/679618541866/scratchpad/requirements_linux.txt file and found 28 packages
+End status: 0 dirs visited, 1 inodes visited, 1 Extract calls, 12.609921ms elapsed, 12.610178ms wall time
+Loaded PyPI local db from osvdb-cache/osv-scalibr/PyPI/all.zip

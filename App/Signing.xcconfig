@@ -1,0 +1,8 @@
+// Code signing for your own build.
+// Copy this file to Signing.local.xcconfig (ignored by git), put in your Apple team ID
+// (Xcode > Settings > Accounts, a free Apple ID works) and a bundle ID of your own.
+// Values in Signing.local.xcconfig override the ones below.
+DEVELOPMENT_TEAM =
+PRODUCT_BUNDLE_IDENTIFIER = com.example.WalkingPadRemote
+
+#include? "Signing.local.xcconfig"
