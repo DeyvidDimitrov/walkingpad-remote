@@ -9,7 +9,7 @@
 5. Speed changes only while running with fresh telemetry, coalesced to one target, at least 0.7 s apart, within a user cap (default 4.0 km/h, max 6.0).
 6. Requests are an allow-list (`MiIORequest`); a speed outside 0.5 … 6.0 km/h in 0.5 steps cannot be constructed.
 
-The rules live in `WalkingPadRemoteSafety` (pure state machine) and `WalkingPadRemoteViewModel`, and are tested against a simulated treadmill in `Tests/WalkingPadKitTests/MiIOTests.swift`. The sections below are the original Bluetooth design.
+The rules live in `WalkingPadRemoteSafety` (pure state machine) and `WalkingPadRemoteViewModel`, and are tested against a simulated treadmill in `Tests/WalkingPadKitTests/MiIOTests.swift`. The Android app is a line-by-line Kotlin port: `android/core` holds `MiioCodec`, `WalkingPadMiioClient`, `RemoteSafety` and `RemoteController` (plain JVM, confined to the main thread in the app), tested the same way in `android/core/src/test`. A change to a safety rule goes into both. The sections below are the original Bluetooth design.
 
 ---
 

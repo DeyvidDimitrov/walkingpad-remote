@@ -28,3 +28,13 @@ scan-*.txt
 tokens.json
 
 .DS_Store
+
+# Android
+android/.gradle/
+android/.kotlin/
+android/build/
+android/*/build/
+android/local.properties
+android/keystore.properties
+*.jks
+*.keystore

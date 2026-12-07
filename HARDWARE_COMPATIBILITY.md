@@ -6,6 +6,9 @@ Phase 2 has to answer one question with evidence: does *your* unit expose a writ
 
 ---
 
+
+> **Own a different WalkingPad?** Run the read-only check and open a compatibility report on GitHub (see `CONTRIBUTING.md`). Only `ksmb.walkingpad.v1` (A1 Pro WPA1F, firmware 2.0.5) is verified so far.
+
 ## 1. The decision, before the details
 
 | If the probe finds… | Decision | What happens next |

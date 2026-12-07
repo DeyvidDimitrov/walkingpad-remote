@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- WalkingPad Remote app icon: a walking pad seen from above at an angle, with Wi-Fi arcs.
+       Original artwork, no third-party logo. Foreground group is reused for Android. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1FCB86"/>
+      <stop offset="1" stop-color="#0A6F80"/>
+    </linearGradient>
+    <linearGradient id="belt" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#123039"/>
+      <stop offset="1" stop-color="#1B3F49"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <g id="foreground">
+    <!-- Wi-Fi arcs and dot -->
+    <g fill="none" stroke="#FFFFFF" stroke-width="58" stroke-linecap="round">
+      <path d="M434.2 422.2 A110 110 0 0 1 589.8 422.2"/>
+      <path d="M370.6 358.6 A200 200 0 0 1 653.4 358.6"/>
+      <path d="M306.9 294.9 A290 290 0 0 1 717.1 294.9"/>
+    </g>
+    <circle cx="512" cy="500" r="40" fill="#FFFFFF"/>
+    <!-- pad: front face (thickness), deck, belt, slats -->
+    <path d="M214 790 L810 790 L800 842 L224 842 Z" fill="#BFE0DA" stroke="#BFE0DA" stroke-width="28" stroke-linejoin="round"/>
+    <path d="M336 566 L688 566 L810 790 L214 790 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="28" stroke-linejoin="round"/>
+    <path d="M374 590 L650 590 L746 772 L278 772 Z" fill="url(#belt)" stroke="#123039" stroke-width="10" stroke-linejoin="round"/>
+    <g stroke="#2C5A66" stroke-width="7" stroke-linecap="round">
+      <line x1="364" y1="614" x2="661" y2="614"/>
+      <line x1="350" y1="642" x2="675" y2="642"/>
+      <line x1="334" y1="674" x2="692" y2="674"/>
+      <line x1="315" y1="711" x2="711" y2="711"/>
+      <line x1="294" y1="752" x2="730" y2="752"/>
+    </g>
+  </g>
+</svg>
