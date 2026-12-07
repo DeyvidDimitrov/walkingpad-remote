@@ -1,4 +1,8 @@
+<p align="center"><img src="design/play-store-icon-512.png" width="128" alt="App icon: a walking pad with Wi-Fi arcs"></p>
+
 # WalkingPad Remote
+
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE) ![iOS 17+](https://img.shields.io/badge/iOS-17%2B-blue) ![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84) ![Swift 6](https://img.shields.io/badge/Swift-6-orange) ![Kotlin](https://img.shields.io/badge/Kotlin-2.2-7F52FF)
 
 An iPhone and Android remote for **KingSmith WalkingPad** treadmills that are set up in the **Xiaomi Mi Home** app. It talks to the treadmill directly over your home Wi-Fi (the local miIO protocol), so you can start, stop and change speed from your phone when the physical remote is lost or broken.
 
@@ -6,8 +10,17 @@ An iPhone and Android remote for **KingSmith WalkingPad** treadmills that are se
 - No cloud, no account, no analytics, no third-party dependencies.
 - Safety-first: STOP is always on screen and is only reported as done when the treadmill confirms it.
 - Tested on real hardware: a WalkingPad A1 Pro (WPA1F), Mi Home model `ksmb.walkingpad.v1`.
+- Open source (MIT). Compatibility reports for other models are very welcome: see [Contributing](#contributing).
 
 > **Safety first.** A treadmill can hurt people. This app is not made or endorsed by KingSmith or Xiaomi, and comes with no warranty. **If your phone loses Wi-Fi or the app leaves the screen, the belt keeps running**: the treadmill has no "dead man" timeout for the network. Always keep the treadmill's own power switch within reach, and keep children and pets away from the belt.
+
+## Status
+
+| | iOS | Android |
+|---|---|---|
+| Builds and tests | 78 Swift tests | 24 Kotlin tests (same vectors and safety rules) |
+| Real treadmill | Status, START, STOP, speed verified (`ksmb.walkingpad.v1`) | Run on an emulator only so far; its packets are byte-identical to the code verified on the treadmill |
+| App stores | Not published. Install from source (below) | Not published. Install from source (below) |
 
 ## Does it work with my treadmill?
 
@@ -171,6 +184,7 @@ docs/hardware-logs/                    raw logs of every hardware test
 | `ARCHITECTURE.md` | How the app is built and how STOP is kept safe |
 | `IMPLEMENTATION_PLAN.md` | The controlled hardware tests (T-0 … T-5) and how the project got here |
 | `SECURITY_AUDIT.md` | Review of the open-source WalkingPad projects used as protocol references |
+| `PRIVACY.md`, `SECURITY.md`, `CONTRIBUTING.md` | Privacy policy, how to report a vulnerability, how to contribute |
 
 ## Bluetooth diagnostics
 
@@ -203,6 +217,12 @@ The only network traffic is unicast UDP between the phone and the treadmill on y
 
 No code from these projects is included.
 
+## Contributing
+
+Contributions are welcome, from a compatibility report to code. The most useful one right now: if you own another WalkingPad that is in Mi Home, run the read-only check and [open a compatibility report](https://github.com/DeyvidDimitrov/walkingpad-remote/issues/new?template=compatibility_report.md) (never post your token). Code changes follow the safety rules in [CONTRIBUTING.md](CONTRIBUTING.md); everyone follows the [Code of Conduct](CODE_OF_CONDUCT.md). Security problems: [SECURITY.md](SECURITY.md).
+
 ## License
 
-MIT, see `LICENSE`. "WalkingPad" and "KingSmith" are trademarks of their owners; "Mi Home" and "Xiaomi" of Xiaomi. This project is not affiliated with them.
+Open source under the [MIT License](LICENSE): you may use, copy, change and redistribute it, including commercially, as long as the copyright notice stays. Contributions are accepted under the same license.
+
+"WalkingPad" and "KingSmith" are trademarks of their owners; "Mi Home" and "Xiaomi" of Xiaomi. This project is not affiliated with them. Privacy: the apps collect no data ([PRIVACY.md](PRIVACY.md)).
