@@ -1,0 +1,19 @@
+{
+  "app": "WalkingPad Remote (store name not chosen yet: must not be the WalkingPad trademark)",
+  "stores": ["apple", "google"],
+  "ios_bundle_id": "dev.chudo.WalkingPadRemote",
+  "android_package": "dev.chudo.walkingpadremote",
+  "privacy_policy_url": null,
+  "account_deletion_url": null,
+  "demo_account": "None: no accounts. The app needs the owner's treadmill; App Review needs a demo mode or a demo video (not built yet)",
+  "declared_sdks": [],
+  "ios_usage_keys": ["NSLocalNetworkUsageDescription", "NSBluetoothAlwaysUsageDescription"],
+  "android_permissions": ["android.permission.INTERNET"],
+  "data_collected": {
+    "apple_app_privacy": ["Data Not Collected: nothing leaves the phone except UDP to the user's own treadmill on the home network"],
+    "google_data_safety": ["No data collected, no data shared"]
+  },
+  "age_rating": { "apple": "4+", "google": "Everyone" },
+  "acknowledged": [],
+  "last_reviewed": "2026-12-07"
+}

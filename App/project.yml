@@ -35,6 +35,9 @@ targets:
         INFOPLIST_KEY_NSLocalNetworkUsageDescription: "Talks to your WalkingPad on your home Wi-Fi to show its status, and to start, stop or change its speed when you tap."
         INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription: "Only for the optional Bluetooth diagnostics screen: reads your WalkingPad's Bluetooth services. Control happens over Wi-Fi."
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        # Export compliance: AES and MD5 only through Apple's CommonCrypto / CryptoKit, for the treadmill's
+        # standard miIO protocol. No proprietary or non-OS encryption.
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         # Deliberately NO background modes: nothing talks to the treadmill while the app is not
