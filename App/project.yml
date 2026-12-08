@@ -14,6 +14,15 @@ targets:
     platform: iOS
     sources:
       - WalkingPadRemote
+    entitlements:
+      path: WalkingPadRemote/WalkingPadRemote.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.access: []
+    attributes:
+      SystemCapabilities:
+        com.apple.HealthKit:
+          enabled: 1
     configFiles:
       Debug: Signing.xcconfig
       Release: Signing.xcconfig
@@ -34,6 +43,10 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         INFOPLIST_KEY_NSLocalNetworkUsageDescription: "Talks to your WalkingPad on your home Wi-Fi to show its status, and to start, stop or change its speed when you tap."
         INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription: "Only for the optional Bluetooth diagnostics screen: reads your WalkingPad's Bluetooth services. Control happens over Wi-Fi."
+        # Write-only Health access, only if the owner turns on "Save walks to Apple Health". The app never asks
+        # to read; the read string is there because App Store upload checks expect it in any HealthKit app.
+        INFOPLIST_KEY_NSHealthUpdateUsageDescription: "Saves each treadmill walk to Apple Health as an Indoor Walk with the steps and distance your WalkingPad counted. Nothing is read from Health."
+        INFOPLIST_KEY_NSHealthShareUsageDescription: "WalkingPad Remote does not read your Health data. It only saves your treadmill walks when you turn that on in Settings."
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         # Export compliance: AES and MD5 only through Apple's CommonCrypto / CryptoKit, for the treadmill's
         # standard miIO protocol. No proprietary or non-OS encryption.

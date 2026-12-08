@@ -9,6 +9,7 @@ An iPhone and Android remote for **KingSmith WalkingPad** treadmills that are se
 - Native apps: Swift 6 / SwiftUI for iOS 17+, Kotlin / Jetpack Compose for Android 8.0+.
 - No cloud, no account, no analytics, no third-party dependencies.
 - Safety-first: STOP is always on screen and is only reported as done when the treadmill confirms it.
+- iPhone: optionally saves each walk to Apple Health (steps and distance as an Indoor Walk).
 - Tested on real hardware: a WalkingPad A1 Pro (WPA1F), Mi Home model `ksmb.walkingpad.v1`.
 - Open source (MIT). Compatibility reports for other models are very welcome: see [Contributing](#contributing).
 
@@ -18,7 +19,7 @@ An iPhone and Android remote for **KingSmith WalkingPad** treadmills that are se
 
 | | iOS | Android |
 |---|---|---|
-| Builds and tests | 78 Swift tests | 24 Kotlin tests (same vectors and safety rules) |
+| Builds and tests | 89 Swift tests | 24 Kotlin tests (same vectors and safety rules) |
 | Real treadmill | Status, START, STOP, speed verified (`ksmb.walkingpad.v1`) | Run on an emulator only so far; its packets are byte-identical to the code verified on the treadmill |
 | App stores | Not published. Install from source (below) | Not published. Install from source (below) |
 
@@ -40,6 +41,8 @@ Quick test: if your treadmill is in the Mi Home app, it is the Wi-Fi kind this a
 | **START** | Enabled only when the app has fresh status and the belt is idle. Sends power on (if needed), manual mode, run. The belt starts after the treadmill's own ~4 s countdown, at its start speed |
 | **− / +** | 0.5 km/h steps, only while the belt is running, never above your speed cap (4.0 km/h by default, up to 6.0 in Settings) |
 | **Status** | Speed, time, distance, steps and calories, as reported by the treadmill once a second. Old values are dimmed and the belt state turns UNKNOWN |
+| **Walks** | Below the status: this walk's own steps, distance and time, then the last walk. The treadmill's totals keep counting across walks, so the app keeps the totals at the start of each walk and shows the difference |
+| **Apple Health** (iPhone, optional) | With *Save walks to Apple Health* on in Settings, each finished walk is added as an **Indoor Walk** workout with the treadmill's steps and walking distance. Details below |
 
 The app never starts the belt on its own (not on connect, not after a reconnect), and it only ever uses manual mode.
 
@@ -117,6 +120,18 @@ On first launch the app opens Settings:
 
 The main screen should then say **Live** and **STOPPED**. Do a first START and STOP while standing next to the treadmill.
 
+### Apple Health (iPhone, optional)
+
+Turn on **Save walks to Apple Health** in Settings and allow Steps, Walking + Running Distance and Workouts when Apple asks. The app only writes; it never reads your Health data.
+
+- **What is saved:** after each walk (from the belt starting to the belt stopping), an Indoor Walk workout with the walk's steps and distance, with "WalkingPad" as the device. The treadmill counts distance in 10 m steps.
+- **Not saved:** calories. The treadmill does not know your weight, and your iPhone or Watch already estimates them.
+- **Phone locked during the walk:** the app pauses in the background, so the walk is saved when you open the app again. The times come from the treadmill's own running time, so they are still right. A walk is lost only if the treadmill reset its totals in the meantime (it does now and then, probably at standby).
+- **Not recorded:** a run with nobody on the belt (0 steps), and a walk that was already running when the app opened with no earlier reading to compare against.
+- **Steps from two sources:** if your iPhone or Watch also counted steps during the walk, Health uses one source for that time, in the order under *Steps → Data Sources & Access* in the Health app. Put WalkingPad first if the treadmill's count should win.
+- If a save fails (for example Health access was turned off), the remote says so and tries again the next time you open the app. Turning the switch off stops that retrying.
+- **Earlier walks:** the app keeps every walk it recorded for 90 days, also while the switch is off. With the switch on, Settings offers *Save N earlier walks to Apple Health*; nothing earlier is saved until you tap it. Saving a walk twice replaces it in Health instead of doubling the steps. The treadmill keeps no walk history itself, so walks done with the app closed cannot be added later.
+
 ## Good to know (measured on the real treadmill)
 
 - **Empty belt:** the treadmill stops itself about 4 s after the belt starts if nobody is on it. That is the treadmill's own safety feature, not a bug.
@@ -151,7 +166,7 @@ MIoT `get_properties` does not work on this firmware (it times out), so nothing 
 
 ```bash
 swift build
-swift test                        # 78 tests: codec vectors, safety rules, a simulated treadmill, BLE parsers, fuzzing
+swift test                        # 89 tests: codec vectors, safety rules, a simulated treadmill, BLE parsers, fuzzing
 tools/audit/run_swift_checks.sh   # + SwiftLint and an iOS simulator build
 
 cd android && ./gradlew :core:test   # 24 Kotlin tests: the same vectors, safety rules and simulated treadmill
@@ -203,11 +218,12 @@ It cannot write to the treadmill. In the app it is under Settings → Bluetooth 
 - One treadmill, one phone. No watch app, no background operation: when the app leaves the screen it stops polling (the belt does **not** stop).
 - The token is the only protection on your network. The protocol has no other authentication.
 - Verified on one model and firmware. Others may differ; start with the read-only check.
-- Calories are the treadmill's own estimate.
+- Calories are the treadmill's own estimate, shown on screen but never written to Apple Health.
+- Apple Health is iPhone only for now. The Android app does not write to Health Connect yet.
 
 ## Privacy
 
-The only network traffic is unicast UDP between the phone and the treadmill on your local network. The token is kept in the iPhone's Keychain, or on Android encrypted with an Android Keystore key, with backups turned off; IP, device ID and speed cap in the app's settings. Nothing leaves your home network.
+The only network traffic is unicast UDP between the phone and the treadmill on your local network. The token is kept in the iPhone's Keychain, or on Android encrypted with an Android Keystore key, with backups turned off; IP, device ID and speed cap in the app's settings. If you turn on Apple Health, walks are written to Health on your iPhone and stay under Apple's Health privacy rules; the app reads nothing back. Nothing leaves your home network.
 
 ## Credits
 

@@ -42,6 +42,8 @@ struct RemoteView: View {
                 }
                 .opacity(fresh ? 1 : 0.4)
 
+                WalkLine(current: remote.currentWalk, last: remote.lastWalk, save: remote.lastWalkSave)
+
                 HStack(spacing: 12) {
                     Button { remote.speedDown() } label: {
                         Image(systemName: "minus").frame(maxWidth: .infinity, minHeight: 56)
@@ -121,6 +123,49 @@ private struct Stat: View {
             Text(title).font(.caption).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity)
+    }
+}
+
+/// This walk's own numbers (the treadmill's totals above keep counting across walks), or the
+/// last walk and whether it reached Apple Health.
+private struct WalkLine: View {
+    let current: WalkSessionRecord?
+    let last: WalkSessionRecord?
+    let save: WalkingPadRemoteViewModel.WalkSaveState?
+
+    var body: some View {
+        if let current {
+            Text("This walk: \(Self.summary(current))")
+                .font(.footnote.monospacedDigit()).foregroundStyle(.secondary)
+        } else if let last {
+            VStack(spacing: 2) {
+                Text("Last walk \(Self.when(last)): \(Self.summary(last))")
+                    .font(.footnote.monospacedDigit()).foregroundStyle(.secondary)
+                switch save {
+                case .saved?:
+                    Label("Saved to Apple Health", systemImage: "heart.fill").font(.caption).foregroundStyle(.pink)
+                case .saving?:
+                    Text("Saving to Apple Health…").font(.caption).foregroundStyle(.secondary)
+                case .notSaved(let why)?:
+                    Text("Not in Apple Health yet: \(why). Tries again when you open the app.")
+                        .font(.caption).foregroundStyle(.orange)
+                case .off?, nil:
+                    EmptyView()
+                }
+            }
+            .multilineTextAlignment(.center)
+        }
+    }
+
+    static func summary(_ walk: WalkSessionRecord) -> String {
+        let distance = walk.meters < 1000 ? "\(walk.meters) m" : String(format: "%.2f km", Double(walk.meters) / 1000)
+        let minutes = Int(walk.duration / 60)
+        let length = minutes > 0 ? "\(minutes) min" : "\(Int(walk.duration)) s"
+        return "\(walk.steps.formatted()) steps, \(distance), \(length)"
+    }
+
+    static func when(_ walk: WalkSessionRecord) -> String {
+        walk.end.formatted(date: Calendar.current.isDateInToday(walk.end) ? .omitted : .abbreviated, time: .shortened)
     }
 }
 
