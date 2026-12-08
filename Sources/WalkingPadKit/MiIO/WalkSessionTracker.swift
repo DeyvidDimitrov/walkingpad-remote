@@ -44,14 +44,21 @@ public struct WalkSessionRecord: Codable, Sendable, Equatable, Identifiable {
     public let meters: Int
     /// The treadmill's estimate. Shown, never written to Health: it does not know the walker's weight.
     public let kcal: Double
+    /// Stored only when true, so records from before this field read the same.
+    private let estimated: Bool?
 
-    public init(start: Date, end: Date, steps: Int, meters: Int, kcal: Double) {
+    public init(start: Date, end: Date, steps: Int, meters: Int, kcal: Double, timeEstimated: Bool = false) {
         self.start = start
         self.end = end
         self.steps = steps
         self.meters = meters
         self.kcal = kcal
+        self.estimated = timeEstimated ? true : nil
     }
+
+    /// The app did not see this walk (phone locked or app closed all along): the numbers are the
+    /// treadmill's, the start and end times are estimated.
+    public var timeEstimated: Bool { estimated == true }
 
     /// Stable per walk, so saving the same walk twice replaces it in Health instead of doubling it.
     public var id: String { "walkingpad.walk.\(Int(start.timeIntervalSince1970))" }
@@ -68,8 +75,19 @@ public struct WalkSessionRecord: Codable, Sendable, Equatable, Identifiable {
 /// - It ends at the first fresh status with speed 0. Its length comes from the treadmill's own
 ///   running seconds, so a walk that ended while the app was closed still gets the right times.
 /// - Counters going down mean the treadmill reset them: the walk ends with what was seen before.
-/// - A run with no steps (nobody on the belt, W-18) is not a walk.
+/// - Fewer than `minimumSteps` steps is not a walk (nobody on the belt, or the belt stopping itself
+///   seconds after START before anyone stepped on, W-18).
+/// - Totals that went up between two idle readings are a walk the app did not see (phone locked or
+///   app closed for all of it). Its numbers are exact, its times estimated: it starts at the app's
+///   own START if one is pending, otherwise it ends when the app looked again. Several walks in one
+///   such gap become one; a counter reset in the gap loses them.
 public struct WalkSessionTracker: Codable, Sendable, Equatable {
+
+    public static let minimumSteps = 10
+    /// Belt time an unseen walk needs: guards against a few steps counted while the belt slows down.
+    static let unseenMinimumSeconds = 30
+    /// A START the belt did not follow within this time, while the app watched, is no longer pending.
+    static let startPendingFor: TimeInterval = 30
 
     struct Snapshot: Codable, Sendable, Equatable {
         var counters: WalkCounters
@@ -84,10 +102,16 @@ public struct WalkSessionTracker: Codable, Sendable, Equatable {
 
     private(set) var lastIdle: Snapshot?
     private(set) var active: Active?
+    /// When the app's last START was acknowledged, until a walk is seen or the belt did not follow.
+    private(set) var startRequestedAt: Date?
 
     public init() {}
 
     public var isWalking: Bool { active != nil }
+
+    /// The treadmill acknowledged the app's START. If the walk then happens entirely while the app
+    /// is not looking, it starts here.
+    public mutating func startRequested(at time: Date) { startRequestedAt = time }
 
     /// The walk so far (ends at the latest status), for display.
     public var inProgress: WalkSessionRecord? {
@@ -116,9 +140,17 @@ public struct WalkSessionTracker: Codable, Sendable, Equatable {
         }
 
         guard moving else {
-            lastIdle = Snapshot(counters: counters, at: now)
-            return nil
+            let reading = Snapshot(counters: counters, at: now)
+            let unseen = lastIdle.flatMap { Self.unseenWalk(from: $0, to: reading, startRequested: startRequestedAt) }
+            lastIdle = reading
+            if unseen != nil {
+                startRequestedAt = nil
+            } else if let requested = startRequestedAt, now.timeIntervalSince(requested) > Self.startPendingFor {
+                startRequestedAt = nil
+            }
+            return unseen
         }
+        startRequestedAt = nil  // the belt is seen moving: the counters give this walk's start
         guard let idle = lastIdle, !counters.isBelow(idle.counters) else {
             lastIdle = nil
             return nil
@@ -133,7 +165,27 @@ public struct WalkSessionTracker: Codable, Sendable, Equatable {
 
     private static func finished(_ walk: Active, end latestSeen: Date) -> WalkSessionRecord? {
         let record = record(walk, end: latestSeen)
-        return record.steps > 0 && record.end > record.start ? record : nil
+        return record.steps >= minimumSteps && record.end > record.start ? record : nil
+    }
+
+    /// The belt ran and stopped between two idle readings, with nobody looking.
+    private static func unseenWalk(from idle: Snapshot, to reading: Snapshot, startRequested: Date?) -> WalkSessionRecord? {
+        guard !reading.counters.isBelow(idle.counters) else { return nil }  // reset: what ran before it is unknown
+        let delta = reading.counters - idle.counters
+        guard delta.steps >= minimumSteps, delta.seconds >= unseenMinimumSeconds, reading.at > idle.at else { return nil }
+        let ranFor = TimeInterval(delta.seconds)
+        let start: Date
+        let end: Date
+        if let startRequested, startRequested < reading.at {
+            start = startRequested
+            end = min(start.addingTimeInterval(ranFor), reading.at)
+        } else {
+            end = reading.at
+            start = max(idle.at, end.addingTimeInterval(-ranFor))
+        }
+        guard end > start else { return nil }
+        return WalkSessionRecord(start: start, end: end, steps: delta.steps, meters: delta.meters,
+                                 kcal: Double(delta.calories) / 1000, timeEstimated: true)
     }
 
     private static func record(_ walk: Active, end latestSeen: Date?) -> WalkSessionRecord {

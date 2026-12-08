@@ -65,7 +65,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Apple Health")
                 } footer: {
-                    Text("After each walk, adds an Indoor Walk with the steps and distance the treadmill counted. Calories are not saved: the treadmill does not know your weight. If your iPhone or Watch also counted those steps, Health uses one source, in the order under Steps → Data Sources & Access. Walks recorded while this is off stay on this iPhone for \(WalkJournal.keepDays) days, and you can save them here later. The treadmill keeps no walk history itself, so walks done with the app closed are not recorded.")
+                    Text("After each walk, adds an Indoor Walk with the steps and distance the treadmill counted. Calories are not saved: the treadmill does not know your weight. If your iPhone or Watch also counted those steps, Health uses one source, in the order under Steps → Data Sources & Access. Walks recorded while this is off stay on this iPhone for \(WalkJournal.keepDays) days, and you can save them here later. A walk done with the app closed is picked up from the treadmill's totals the next time you open the app, with an estimated time.")
                 }
             }
 

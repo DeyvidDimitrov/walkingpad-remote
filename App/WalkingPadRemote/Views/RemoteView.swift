@@ -164,8 +164,10 @@ private struct WalkLine: View {
         return "\(walk.steps.formatted()) steps, \(distance), \(length)"
     }
 
+    /// "around" when the app did not see the walk and its time is estimated.
     static func when(_ walk: WalkSessionRecord) -> String {
-        walk.end.formatted(date: Calendar.current.isDateInToday(walk.end) ? .omitted : .abbreviated, time: .shortened)
+        let time = walk.end.formatted(date: Calendar.current.isDateInToday(walk.end) ? .omitted : .abbreviated, time: .shortened)
+        return walk.timeEstimated ? "around \(time)" : time
     }
 }
 

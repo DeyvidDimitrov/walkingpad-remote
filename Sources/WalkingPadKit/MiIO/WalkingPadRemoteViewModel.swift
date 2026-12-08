@@ -205,6 +205,8 @@ public final class WalkingPadRemoteViewModel {
                 }
                 guard self?.stopGeneration == generation else { return }
                 try await self?.require(client.send(.run), "START")
+                self?.walks.tracker.startRequested(at: Date())
+                self?.persistWalks()
             } catch {
                 guard let self, self.stopGeneration == generation else { return }
                 self.safety.startFailed()

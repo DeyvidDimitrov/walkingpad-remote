@@ -79,6 +79,84 @@ struct WalkSessionTrackerTests {
         #expect(tracker == WalkSessionTracker())
     }
 
+    /// 2026-12-08: START from the app at 11:19:40, the belt stopped itself 6 s later with 1 step
+    /// (nobody on it yet). Not a walk.
+    @Test func beltStoppingItselfAfterStartIsNotAWalk() {
+        var tracker = WalkSessionTracker()
+        _ = tracker.ingest(status(0, 0, 0, 0, 0), at: at(0))
+        _ = tracker.ingest(status(1.0, 2, 0, 0, 30), at: at(2))
+        #expect(tracker.ingest(status(0, 6, 0, 1, 90), at: at(6)) == nil)
+        #expect(!tracker.isWalking)
+    }
+
+    /// Same morning: the phone stayed locked for two walks and the app next looked at 11:57 with
+    /// 3,223 steps more on the totals. One walk, ending when the app looked, time estimated.
+    @Test func walkTheAppDidNotSeeIsRecordedFromTheTotals() throws {
+        var tracker = WalkSessionTracker()
+        _ = tracker.ingest(status(0, 6, 0, 1, 90), at: at(0))
+        let found = tracker.ingest(status(0, 2215, 1150, 3224, 71660, mode: 2), at: at(2235))
+        let walk = try #require(found)
+        #expect(walk.steps == 3223 && walk.meters == 1150 && abs(walk.kcal - 71.57) < 0.001)
+        #expect(walk.end == at(2235))
+        #expect(walk.start == at(26))      // 2,209 running seconds before the app looked
+        #expect(walk.timeEstimated)
+        #expect(tracker.ingest(status(0, 2215, 1150, 3224, 71660), at: at(2240)) == nil)  // counted once
+    }
+
+    /// START was acknowledged, then the phone locked before the app saw the belt move.
+    @Test func walkTheAppDidNotSeeStartsAtTheAppsStart() throws {
+        var tracker = WalkSessionTracker()
+        _ = tracker.ingest(status(0, 100, 50, 200, 5000), at: at(0))
+        tracker.startRequested(at: at(3))
+        _ = tracker.ingest(status(0, 100, 50, 200, 5000), at: at(4))  // countdown: not moving yet
+        let restored = try JSONDecoder().decode(WalkSessionTracker.self, from: JSONEncoder().encode(tracker))
+        tracker = restored
+        let found = tracker.ingest(status(0, 1300, 650, 2000, 65000), at: at(7200))
+        let walk = try #require(found)
+        #expect(walk.start == at(3) && walk.end == at(1203))
+        #expect(walk.steps == 1800 && walk.timeEstimated)
+    }
+
+    @Test func startTheBeltDidNotFollowIsForgotten() throws {
+        var tracker = WalkSessionTracker()
+        _ = tracker.ingest(status(0, 100, 50, 200, 5000), at: at(0))
+        tracker.startRequested(at: at(1))
+        _ = tracker.ingest(status(0, 100, 50, 200, 5000), at: at(40))
+        let found = tracker.ingest(status(0, 700, 350, 1100, 35000), at: at(7200))
+        let walk = try #require(found)
+        #expect(walk.end == at(7200) && walk.start == at(6600))
+    }
+
+    @Test func seenWalkIsNotEstimatedAndClearsThePendingStart() throws {
+        var tracker = WalkSessionTracker()
+        _ = tracker.ingest(status(0, 0, 0, 0, 0), at: at(0))
+        tracker.startRequested(at: at(1))
+        _ = tracker.ingest(status(2.0, 3, 0, 4, 100), at: at(5))
+        let ended = tracker.ingest(status(0, 63, 40, 90, 3000), at: at(66))
+        let walk = try #require(ended)
+        #expect(!walk.timeEstimated && walk.start == at(2))
+        _ = tracker.ingest(status(0, 63, 40, 90, 3000), at: at(67))
+        let next = tracker.ingest(status(0, 123, 80, 190, 6000), at: at(9000))
+        let later = try #require(next)
+        #expect(later.start == at(8940))  // the old START is not reused
+    }
+
+    @Test func totalsResetBetweenReadingsRecordNothing() {
+        var tracker = WalkSessionTracker()
+        _ = tracker.ingest(status(0, 2215, 1150, 3224, 71660), at: at(0))
+        #expect(tracker.ingest(status(0, 300, 200, 400, 9000), at: at(86_400)) == nil)
+        #expect(tracker.ingest(status(0, 300, 200, 400, 9000), at: at(86_410)) == nil)
+    }
+
+    @Test func estimatedFlagIsStoredOnlyWhenSet() throws {
+        let seen = WalkSessionRecord(start: at(0), end: at(60), steps: 90, meters: 40, kcal: 3)
+        let unseen = WalkSessionRecord(start: at(0), end: at(60), steps: 90, meters: 40, kcal: 3, timeEstimated: true)
+        #expect(!String(decoding: try JSONEncoder().encode(seen), as: UTF8.self).contains("estimated"))
+        let decoded = try JSONDecoder().decode(WalkSessionRecord.self, from: JSONEncoder().encode(unseen))
+        #expect(decoded.timeEstimated && decoded == unseen && decoded != seen)
+        #expect(seen.id == unseen.id)
+    }
+
     @Test func sameWalkHasTheSameID() {
         let a = WalkSessionRecord(start: at(4), end: at(66), steps: 95, meters: 30, kcal: 2)
         let b = WalkSessionRecord(start: at(4), end: at(70), steps: 99, meters: 30, kcal: 2)
@@ -221,6 +299,30 @@ struct WalkRemoteTests {
 
         let journal = WalkJournal.load(from: store)
         #expect(journal.history.count == 2 && journal.unsaved.isEmpty)
+    }
+
+    /// The app saw the treadmill idle, the phone locked, a walk happened, the app came back:
+    /// the walk is recorded from the higher totals and saved.
+    @Test func walkWhileTheAppWasAwayIsSaved() async {
+        let fake = FakeTreadmill()
+        fake.seconds = 10; fake.steps = 5
+        let store = defaults()
+        let sink = RecordingSink()
+        let vm = makeVM(fake, walkDefaults: store)
+        vm.walkSink = sink
+        vm.activate()
+        #expect(await until { vm.status?.steps == 5 })
+        vm.deactivate()
+        fake.seconds += 900; fake.meters += 500; fake.steps += 1400; fake.calories += 40000
+
+        let relaunched = makeVM(fake, walkDefaults: store)
+        relaunched.walkSink = sink
+        relaunched.activate()
+        #expect(await until { relaunched.lastWalkSave == .saved })
+        let saved = await sink.saved
+        #expect(saved.map(\.steps) == [1400] && saved.first?.timeEstimated == true)
+        #expect(fake.motorLog.isEmpty)
+        relaunched.deactivate()
     }
 
     @Test func aWalkDroppedFromTheQueueIsOfferedLater() async {
