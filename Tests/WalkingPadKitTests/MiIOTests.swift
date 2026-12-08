@@ -187,6 +187,8 @@ final class FakeTreadmill {
     var mode = 2
     var speed = 0.0
     var ignoresStop = false
+    /// Running totals as `get_prop ["all"]` reports them (they never reset on START, W-16 logs).
+    var seconds = 0, meters = 0, steps = 0, calories = 0
     var silent = false
     private(set) var log: [String] = []
     private var stamp: UInt32 = 5000
@@ -224,7 +226,7 @@ final class FakeTreadmill {
         let result: String
         switch (req.method, req.params) {
         case ("get_prop", .array([.string("all")])):
-            result = #""result":["mode:\#(mode)","time:0","sp:\#(speed)","dist:0","cal:0","step:0"]"#
+            result = #""result":["mode:\#(mode)","time:\#(seconds)","sp:\#(speed)","dist:\#(meters)","cal:\#(calories)","step:\#(steps)"]"#
         case ("get_prop", .array([.string("power")])): result = #""result":["\#(power)"]"#
         case ("get_prop", _): result = #""result":[0]"#
         case ("set_power", _): power = "on"; result = #""result":["ok"]"#
@@ -260,7 +262,7 @@ final class FakeLink: MiIODatagramLink {
 }
 
 @MainActor
-private func until(_ timeout: Duration = .seconds(3), _ condition: () -> Bool) async -> Bool {
+func until(_ timeout: Duration = .seconds(3), _ condition: () -> Bool) async -> Bool {
     let end = ContinuousClock.now + timeout
     while ContinuousClock.now < end {
         if condition() { return true }
@@ -270,7 +272,8 @@ private func until(_ timeout: Duration = .seconds(3), _ condition: () -> Bool) a
 }
 
 @MainActor
-private func makeVM(_ fake: FakeTreadmill, cap: Double = 4, stopDeadline: Duration? = nil) -> WalkingPadRemoteViewModel {
+func makeVM(_ fake: FakeTreadmill, cap: Double = 4, stopDeadline: Duration? = nil,
+            walkDefaults: UserDefaults? = nil) -> WalkingPadRemoteViewModel {
     var timing = WalkingPadRemoteViewModel.Timing()
     timing.pollInterval = .milliseconds(30)
     timing.speedSpacing = .milliseconds(30)
@@ -279,7 +282,8 @@ private func makeVM(_ fake: FakeTreadmill, cap: Double = 4, stopDeadline: Durati
     let config = WalkingPadMiIOClient.Configuration(host: "192.0.2.1", expectedDeviceID: 123_456_789, token: Vectors.token,
                                                     requestTimeout: .milliseconds(300), helloTimeout: .milliseconds(300))
     let factory = fake.linkFactory()
-    return WalkingPadRemoteViewModel(configuration: config, speedCap: WalkingPadSpeed(kmh: cap)!, timing: timing) {
+    return WalkingPadRemoteViewModel(configuration: config, speedCap: WalkingPadSpeed(kmh: cap)!, timing: timing,
+                                     walkDefaults: walkDefaults) {
         WalkingPadMiIOClient(configuration: $0, linkFactory: factory)
     }
 }

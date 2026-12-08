@@ -12,14 +12,16 @@
   "declared_sdks": [],
   "ios_usage_keys": [
     "NSLocalNetworkUsageDescription",
-    "NSBluetoothAlwaysUsageDescription"
+    "NSBluetoothAlwaysUsageDescription",
+    "NSHealthUpdateUsageDescription",
+    "NSHealthShareUsageDescription"
   ],
   "android_permissions": [
     "android.permission.INTERNET"
   ],
   "data_collected": {
     "apple_app_privacy": [
-      "Data Not Collected: nothing leaves the phone except UDP to the user's own treadmill on the home network"
+      "Data Not Collected: nothing leaves the phone except UDP to the user's own treadmill. Optional write-only HealthKit (walks: steps, distance, workout) stays on the device"
     ],
     "google_data_safety": [
       "No data collected, no data shared"
@@ -30,5 +32,8 @@
     "google": "Everyone"
   },
   "acknowledged": [],
-  "last_reviewed": "2026-12-07"
+  "last_reviewed": "2026-12-07",
+  "ios_entitlements": [
+    "com.apple.developer.healthkit"
+  ]
 }
